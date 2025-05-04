@@ -1,82 +1,44 @@
-import React, { useEffect } from 'react'
-import Order from '@/models/Order';
-import mongoose from 'mongoose';
-import { useRouter } from 'next/router';
+import React, { useEffect, useState } from 'react';
 
-const orders = () => {
-  const router=useRouter()
-    useEffect(()=>{
-        if(!localStorage.getItem('token')){
-          router.push('/')
-        }
-      },[])
-  return (
-    <div>
-            
-      <div className='container mx-auto'>
-      <div className="flex flex-col">
-  <div className="overflow-x-auto sm:-mx-6 lg:-mx-8">
-    <div className="inline-block min-w-full py-2 sm:px-6 lg:px-8">
-      <div className="overflow-hidden">
-      <h1 className='px-8 p-8 text-center font-semibold text-2xl'>My Orders</h1>
-        <table
-          className="min-w-full text-left text-sm font-light text-surface">
-          <thead
-            className="border-b border-neutral-200 font-medium ">
-            <tr>
-              <th scope="col" className="px-6 py-4">#</th>
-              <th scope="col" className="px-6 py-4">First</th>
-              <th scope="col" className="px-6 py-4">Last</th>
-              <th scope="col" className="px-6 py-4">Handle</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              className="border-b border-neutral-200 transition duration-300 ease-in-out hover:bg-purple-300  ">
-              <td className="whitespace-nowrap px-6 py-4 font-medium">1</td>
-              <td className="whitespace-nowrap px-6 py-4">Mark</td>
-              <td className="whitespace-nowrap px-6 py-4">Otto</td>
-              <td className="whitespace-nowrap px-6 py-4">@mdo</td>
-            </tr>
-            <tr
-              className="border-b border-neutral-200 transition duration-300 ease-in-out hover:bg-purple-300  ">
-              <td className="whitespace-nowrap px-6 py-4 font-medium">2</td>
-              <td className="whitespace-nowrap px-6 py-4">Jacob</td>
-              <td className="whitespace-nowrap px-6 py-4">Thornton</td>
-              <td className="whitespace-nowrap px-6 py-4">@fat</td>
-            </tr>
-            <tr
-              className="border-b border-neutral-200 transition duration-300 ease-in-out hover:bg-purple-300  ">
-              <td className="whitespace-nowrap px-6 py-4 font-medium">3</td>
-              <td className="whitespace-nowrap px-6 py-4">Larry</td>
-              <td className="whitespace-nowrap px-6 py-4">Wild</td>
-              <td className="whitespace-nowrap px-6 py-4">@twitter</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+const Orders = () => {
+  const [orders, setOrders] = useState([]);
 
-      </div>
-    </div>
-  )
-}
+  useEffect(() => {
+    const fetchOrders = async () => {
+      let res = await fetch('/api/getallorders');
+      let data = await res.json();
+      setOrders(data.orders);
+    };
+    fetchOrders();
+  }, []);
 
-
-export async function getServerSideProps(context) {
-  if (!mongoose.connections[0].readyState) {
-    await mongoose.connect(process.env.MONGO_URI);
+  if (!orders.length) {
+    return <div className="text-center mt-10 text-xl">No orders found!</div>;
   }
 
-  let orders = await Order.find({});
+  return (
+    <div className="container mx-auto p-4">
+      <h1 className="text-3xl font-bold my-6 text-center">All Orders</h1>
 
-  
-  return {
-    props: {orders:orders},
-  };
-}
+      {orders.map((order) => (
+        <div key={order._id} className="border p-6 my-6 rounded-lg shadow-md">
+          <h2 className="text-2xl mb-2 font-semibold">Order ID: {order._id}</h2>
+          <p className="mb-2">User ID: {order.userId}</p>
+          <p className="mb-2">Total Amount: ₹{order.amount}</p>
+          <p className="mb-4">Status: {order.status}</p>
 
+          <h3 className="text-xl mb-2 font-bold">Items:</h3>
+          <ul className="list-disc pl-5">
+            {order.products.map((prod, index) => (
+              <li key={index} className="mb-1">
+                <strong>Product ID:</strong> {prod.productId} — <strong>Qty:</strong> {prod.quantity}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+};
 
-export default orders
+export default Orders;
