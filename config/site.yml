@@ -1,0 +1,15 @@
+site:
+  name: "BoxZone"
+  tagline: "Fill your boxes with any type of stuff that you want from our zone and get out of the zone."
+  defaultCurrency: "INR"
+  phone: "+91-12345-67890"
+  email: "support@boxzone.example"
+
+features:
+  reviews: true
+  promotions: true
+  newCheckout: false
+
+ui:
+  showPromoBanner: true
+  promoText: "Big savings this week! Use SAVE20"

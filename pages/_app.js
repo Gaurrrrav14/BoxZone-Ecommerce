@@ -7,6 +7,8 @@ import { ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
 import LoadingBar from 'react-top-loading-bar'
 
+import { SiteConfigProvider, useSiteConfig } from "@/context/SiteConfigContext";
+
 export default function App({ Component, pageProps }) {
   const [cart,setCart] =useState({});
   const [subTotal,setSubTotal] =useState(0);
@@ -14,6 +16,7 @@ export default function App({ Component, pageProps }) {
   const [key,setKey] =useState(0);
   const [progress, setProgress] = useState(0)
   const router = useRouter();
+
   useEffect(()=>{
     router.events.on('routeChangeStart',()=>{
       setProgress(40)
@@ -63,7 +66,6 @@ export default function App({ Component, pageProps }) {
     }
 
     setCart(newCart)
-    //console.log(newCart);
     saveCart(newCart)
   }
 
@@ -71,7 +73,6 @@ export default function App({ Component, pageProps }) {
     saveCart({});
     let newCart = {itemCode:{qty:1,price,name,size,variant}};
     setCart(newCart)
-    //console.log(newCart);
     saveCart(newCart)
     router.push('/checkout')
   }
@@ -86,12 +87,50 @@ export default function App({ Component, pageProps }) {
     if(itemCode in cart){
       newCart[itemCode].qty=cart[itemCode].qty-qty
     }
-    if(newCart[itemCode]["qty"]<=0){
+    if(newCart[itemCode] && newCart[itemCode]["qty"]<=0){
       delete newCart[itemCode]
     }
     setCart(newCart)
     saveCart(newCart)
   }
+
+  return (
+    <SiteConfigProvider initialConfig={pageProps.siteConfig || null}>
+      <InnerApp
+        Component={Component}
+        pageProps={pageProps}
+        cart={cart}
+        addToCart={addToCart}
+        removeFromCart={removeFromCart}
+        clearCart={clearCart}
+        subTotal={subTotal}
+        buyNow={buyNow}
+        logout={logout}
+        user={user}
+        keyProp={key}
+        progress={progress}
+        setProgress={setProgress}
+      />
+    </SiteConfigProvider>
+  );
+}
+
+function InnerApp(props) {
+  const {
+    Component,
+    pageProps,
+    cart,
+    addToCart,
+    removeFromCart,
+    clearCart,
+    subTotal,
+    buyNow,
+    logout,
+    user,
+    keyProp,
+    progress,
+    setProgress
+  } = props;
 
   return (
     <>
@@ -102,9 +141,36 @@ export default function App({ Component, pageProps }) {
         onLoaderFinished={() => setProgress(0)}
       />
       <ToastContainer position="bottom-center" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover />
-      <Navbar logout={logout} user={user} key={key} cart={cart} addToCart={addToCart} removeFromCart={removeFromCart} clearCart={clearCart} subTotal={subTotal} />
-      <Component buyNow={buyNow} cart={cart} addToCart={addToCart} removeFromCart={removeFromCart} clearCart={clearCart} subTotal={subTotal} {...pageProps} />
-      <Footer/>
+      <SiteConfigLoader>
+        <Navbar logout={logout} user={user} key={keyProp} cart={cart} addToCart={addToCart} removeFromCart={removeFromCart} clearCart={clearCart} subTotal={subTotal} />
+        <Component buyNow={buyNow} cart={cart} addToCart={addToCart} removeFromCart={removeFromCart} clearCart={clearCart} subTotal={subTotal} {...pageProps} />
+        <Footer/>
+      </SiteConfigLoader>
     </>
   );
+}
+function SiteConfigLoader({ children }) {
+  const { config, setConfig } = useSiteConfig();
+  useEffect(() => {
+    async function fetchCfg() {
+      try {
+        if (!config) {
+          const res = await fetch('/api/site-info');
+          if (!res.ok) {
+            console.error('Failed to load /api/site-info', res.status);
+            return;
+          }
+          const json = await res.json();
+          if (json && json.config) {
+            setConfig(json.config);
+          }
+        }
+      } catch (e) {
+        console.error('Error fetching site config', e);
+      }
+    }
+    fetchCfg();
+  }, [config, setConfig]);
+
+  return children;
 }

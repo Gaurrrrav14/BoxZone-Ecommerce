@@ -1,9 +1,10 @@
-import Footer from "@/components/Footer";
-import Navbar from "@/components/Navbar";
 import Head from "next/head";
 import { useState, useEffect } from 'react';
+import { useSiteConfig } from "@/context/SiteConfigContext";
 
 export default function Home() {
+  const { config } = useSiteConfig(); // get YAML-driven config from context
+
   // State to manage current slide index
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -38,19 +39,34 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [currentSlide, carouselItems.length]);
 
+  // Derived values from YAML config with safe fallbacks
+  const siteName = config?.site?.name || "BoxZone";
+  const tagline = config?.site?.tagline || "Fill your box";
+  const showPromo = config?.ui?.showPromoBanner ?? false;
+  const promoText = config?.ui?.promoText || "";
+
   return (
     <>
       <Head>
-        <title>BoxZone.com - Fill your box</title>
-        <meta name="description" content="BoxZone.com - Fill your box" />
+        <title>{siteName} - {tagline}</title>
+        <meta name="description" content={`${siteName} - ${tagline}`} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/titlelogo.png" />
       </Head>
 
+      {/* Optional promo banner controlled by YAML */}
+      {showPromo && (
+        <div className="w-full bg-purple-600 text-white text-center py-2">
+          <p className="max-w-4xl mx-auto text-sm md:text-base">{promoText}</p>
+        </div>
+      )}
+
       <section className="text-gray-600 body-font mt-6">
         <div className="flex flex-wrap w-full mb-6 flex-col items-center text-center">
-          <h1 className="sm:text-3xl text-2xl font-medium title-font mb-2 text-gray-900">Fill your boxes with<span className="text-purple-600 font-bold"> boxzone.com</span></h1>
-          <p className="lg:w-1/2 w-full leading-relaxed text-gray-500">Fill your boxes with any type of stuff that you want from our zone and get out of the zone.</p>
+          <h1 className="sm:text-3xl text-2xl font-medium title-font mb-2 text-gray-900">
+            Fill your boxes with <span className="text-purple-600 font-bold"> {siteName.toLowerCase()}</span>
+          </h1>
+          <p className="lg:w-1/2 w-full leading-relaxed text-gray-500">{tagline}</p>
         </div>
       </section>
 
@@ -130,7 +146,6 @@ export default function Home() {
           </span>
         </button>
       </div>
-
     </>
   );
 }
